@@ -1,4 +1,4 @@
-package test.examples;
+package examples;
 
 import static org.mailster.core.smtp.MailsterConstants.USER_DIR;
 

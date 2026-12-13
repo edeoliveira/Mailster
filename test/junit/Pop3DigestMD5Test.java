@@ -1,4 +1,4 @@
-package test.junit;
+package junit;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;

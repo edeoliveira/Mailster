@@ -1,4 +1,4 @@
-package test.examples;
+package examples;
 
 import java.io.ByteArrayInputStream;
 import java.net.Inet4Address;

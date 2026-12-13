@@ -1,4 +1,4 @@
-package test.custom;
+package custom;
 
 
 public class AndyTest 

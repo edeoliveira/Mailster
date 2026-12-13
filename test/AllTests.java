@@ -1,14 +1,12 @@
-package test;
-
 import junit.framework.Test;
 import junit.framework.TestSuite;
 import junit.textui.TestRunner;
-import test.junit.CustomClientCommandTest;
-import test.junit.ServerTest;
-import test.junit.EncryptedMailTest;
-import test.junit.HmacTest;
-import test.junit.Pop3DigestMD5Test;
-import test.junit.SmtpServerTest;
+import junit.CustomClientCommandTest;
+import junit.ServerTest;
+import junit.EncryptedMailTest;
+import junit.HmacTest;
+import junit.Pop3DigestMD5Test;
+import junit.SmtpServerTest;
 
 /**
  * ---<br>

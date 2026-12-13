@@ -1,4 +1,4 @@
-package test.junit;
+package junit;
 
 import java.security.KeyStore;
 import java.security.PrivateKey;
@@ -73,17 +73,12 @@ public class EncryptedMailTest extends TestCase
 	      super.tearDown();
 	      server.stop();
 	  }
-	
-	public static void main(String[] args) throws Exception 
-	{
-		sendMail(25);
-	}
-	
+
 	public void testSendEncodedMessage() 
 	{
 		try 
 		{
-			sendMail(SMTP_PORT);			
+			sendMail(SMTP_PORT);
 			assertEquals(2, messages.size());
 		} 
 		catch (Exception e) 
@@ -96,7 +91,13 @@ public class EncryptedMailTest extends TestCase
 	private static void sendMail(int port) throws Exception
 	{
 		// Open the key store
-		KeyStore ks = MailsterKeyStoreFactory.getInstance().getKeyStore();
+		KeyStore ks;
+		MailsterKeyStoreFactory factory = MailsterKeyStoreFactory.getInstance();
+		if (!factory.isStoreLoaded()) {
+			factory.regenerate();
+		}
+		ks = factory.getKeyStore();
+
 		Enumeration<String> e = ks.aliases();
 		String keyAlias = null;
 		String alias = null;

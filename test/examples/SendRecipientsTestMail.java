@@ -1,4 +1,4 @@
-package test.examples;
+package examples;
 
 import java.util.Date;
 import java.util.Properties;

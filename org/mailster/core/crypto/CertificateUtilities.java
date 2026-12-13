@@ -440,7 +440,7 @@ public class CertificateUtilities
             // Write in text form
             Writer wr = new OutputStreamWriter(os, Charset.forName("UTF-8"));
             wr.write("-----BEGIN CERTIFICATE-----\n");
-            wr.write(new sun.misc.BASE64Encoder().encode(buf));
+            wr.write(java.util.Base64.getMimeEncoder().encodeToString(buf));
             wr.write("\n-----END CERTIFICATE-----\n");
             wr.flush();
         }

@@ -96,6 +96,12 @@ public class MailsterPrefStore extends EventManager implements
     private boolean dirty = false;
 
     /**
+     * Indicates whether this store has been loaded from a file or input stream;
+     * initially <code>false</code>.
+     */
+    private boolean loaded = false;
+
+    /**
      * The file name used by the <code>load</code> method to load a property
      * file. This filename is used to save the properties file when
      * <code>save</code> is called.
@@ -424,6 +430,7 @@ public class MailsterPrefStore extends EventManager implements
     public void load(InputStream in) throws IOException {
         properties.load(in);
         dirty = false;
+        loaded = true;
     }
 
     /*
@@ -431,6 +438,17 @@ public class MailsterPrefStore extends EventManager implements
      */
     public boolean needsSaving() {
         return dirty;
+    }
+
+    /**
+     * Returns whether this preference store has been loaded from a file or
+     * input stream.
+     * 
+     * @return <code>true</code> if this store has been loaded, <code>false</code>
+     *         otherwise
+     */
+    public boolean isLoaded() {
+        return loaded;
     }
 
     /**

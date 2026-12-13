@@ -5,11 +5,11 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.mailster.smtp.api.RejectException;
-import org.mailster.smtp.api.TooMuchDataException;
+import org.mailster.smtp.api.handler.RejectException;
+import org.mailster.smtp.core.TooMuchDataException;
 import org.mailster.smtp.api.handler.AbstractDeliveryHandler;
 import org.mailster.smtp.api.handler.DeliveryContext;
-import org.mailster.smtp.auth.AuthenticationHandler;
+import org.mailster.smtp.core.auth.AuthenticationHandler;
 import org.mailster.smtp.util.SharedStreamUtils;
 
 /**
@@ -62,7 +62,7 @@ public class MailsterDeliveryHandler
 		recipients.add(recipient);
 	}
 	
-	public void resetDeliveryState()
+	public void resetMessageState()
 	{
 		this.from = null;
 		this.recipients.clear();

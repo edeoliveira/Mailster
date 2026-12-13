@@ -1,4 +1,4 @@
-package test.junit;
+package junit;
 
 import java.text.DateFormatSymbols;
 import java.util.Calendar;

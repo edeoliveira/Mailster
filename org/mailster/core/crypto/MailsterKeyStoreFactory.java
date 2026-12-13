@@ -1,11 +1,6 @@
 package org.mailster.core.crypto;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.KeyPair;
@@ -40,7 +35,6 @@ import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.X509Extensions;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.x509.X509V3CertificateGenerator;
-import org.mailster.MailsterSWT;
 import org.mailster.core.smtp.MailsterConstants;
 import org.mailster.gui.Messages;
 import org.mailster.gui.prefs.ConfigurationManager;
@@ -100,6 +94,13 @@ public class MailsterKeyStoreFactory
 	public static final String DEFAULT_CERT_ALIAS = "ted_cert";
 
 	protected static final char[] KEYSTORE_PASSWORD = new char[] {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+
+	/**
+	 * Cached {@code MailsterSWT.getInstance()} method handle, or {@code null} when the GUI
+	 * is unavailable (headless run or SWT not on the classpath). Resolved lazily on first use.
+	 */
+	private static volatile java.lang.reflect.Method GUI_LOGGER;
+	private static volatile boolean guiLoggerResolved;
 
 	private static MailsterKeyStoreFactory _instance;
 	private KeyStore store;
@@ -204,8 +205,59 @@ public class MailsterKeyStoreFactory
 	private void setErrorMessage(String msg)
 	{
 		errorMessage = msg;
-		LOG.debug("ERROR:\n{}", errorMessage);
-		MailsterSWT.getInstance().getMultiView().log(errorMessage);
+		logError(errorMessage);
+	}
+
+	private static void logError(String msg)
+	{
+		if (!guiLoggerResolved)
+		{
+			synchronized (MailsterKeyStoreFactory.class)
+			{
+				if (!guiLoggerResolved)
+				{
+					GUI_LOGGER = resolveGuiLogger();
+					guiLoggerResolved = true;
+				}
+			}
+		}
+
+		if (GUI_LOGGER == null)
+		{
+			LOG.error("ERROR:\n{}", msg);
+			return;
+		}
+
+		try
+		{
+			Object instance = GUI_LOGGER.invoke(null);
+			if (instance == null)
+			{
+				LOG.error("ERROR:\n{}", msg);
+				return;
+			}
+
+			Object multiView = instance.getClass().getMethod("getMultiView").invoke(instance);
+			if (multiView != null)
+				multiView.getClass().getMethod("log", String.class).invoke(multiView, msg);
+			else
+				LOG.error("ERROR:\n{}", msg);
+		} catch (Throwable t)
+		{
+			LOG.error("ERROR:\n{}", msg);
+		}
+	}
+
+	private static java.lang.reflect.Method resolveGuiLogger()
+	{
+		try
+		{
+			return Class.forName("org.mailster.MailsterSWT").getMethod("getInstance");
+		} catch (Throwable t)
+		{
+			LOG.debug("GUI log unavailable: {}", t.toString());
+			return null;
+		}
 	}
 
 	private synchronized KeyStore loadDefaultKeyStore()
@@ -222,12 +274,12 @@ public class MailsterKeyStoreFactory
 			InputStream fis = new FileInputStream(KEYSTORE_FULL_PATH);
 			store.load(fis, KEYSTORE_PASSWORD);
 			fis.close();
-			LOG.debug("Key store " + KEYSTORE_FULL_PATH + " successfuly loaded");
+			LOG.debug("Key store " + KEYSTORE_FULL_PATH + " successfully loaded");
 			storeLoaded = true;
 		} catch (Exception ex)
 		{
+			LOG.error("Unable to load the default keystore from {}", KEYSTORE_FULL_PATH, ex);
 			setErrorMessage(ex.getMessage());
-			// createDefaultKeyStore();
 		}
 
 		return store;
@@ -238,12 +290,15 @@ public class MailsterKeyStoreFactory
 		return errorMessage;
 	}
 
-	private int getCryptoStrength()
-	{
-		return ((MailsterPrefStore) ConfigurationManager.CONFIG_STORE).getInt(ConfigurationManager.CRYPTO_STRENGTH_KEY);
+	private int getCryptoStrength() throws IOException {
+		if (!ConfigurationManager.CONFIG_STORE.isLoaded())
+		{
+			ConfigurationManager.CONFIG_STORE.load();
+		}
+		return ConfigurationManager.CONFIG_STORE.getInt(ConfigurationManager.CRYPTO_STRENGTH_KEY);
 	}
 
-	private synchronized KeyStore createDefaultKeyStore()
+	private synchronized KeyStore createDefaultKeyStore() throws IOException
 	{
 		try
 		{

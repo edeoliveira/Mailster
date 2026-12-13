@@ -15,10 +15,10 @@ import org.mailster.core.mail.SmtpMessageFactory;
 import org.mailster.core.smtp.events.SMTPServerEvent;
 import org.mailster.core.smtp.events.SMTPServerListener;
 import org.mailster.smtp.SMTPServer;
-import org.mailster.smtp.api.TooMuchDataException;
-import org.mailster.smtp.api.listener.MessageListener;
-import org.mailster.smtp.api.listener.MessageListenerAdapter;
-import org.mailster.smtp.command.impl.StartTLSCommand;
+import org.mailster.smtp.core.TooMuchDataException;
+import org.mailster.smtp.api.MessageListener;
+import org.mailster.smtp.api.MessageListenerAdapter;
+import org.mailster.smtp.core.commands.impl.StartTLSCommand;
 import org.mailster.util.StringUtilities;
 
 /**

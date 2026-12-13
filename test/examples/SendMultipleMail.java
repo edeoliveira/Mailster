@@ -1,4 +1,4 @@
-package test.examples;
+package examples;
 
 import java.security.KeyStore;
 import java.security.PrivateKey;

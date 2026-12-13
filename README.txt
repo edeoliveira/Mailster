@@ -4,25 +4,32 @@ Mailster is a project aimed at testing software mail capabilities. It
 provides a mail server container to test emails sent by your apps 
 without rewriting your application code.
 
-DEVELOPPERS
+DEVELOPERS
 
-Please note that pom.xml is not fully functionnal cause some libs are 
-not available under public maven repositories.
+The Maven build downloads public dependencies and uses the bundled
+project-specific libraries in lib.
 
 INSTALLATION NOTES for All platforms
 
-- JAVA 1.5 is required.
+- Java 8 or later is required.
+
+- Windows and Linux are supported with either 32-bit or 64-bit x86 Java.
+  macOS is supported with 64-bit Intel Java.
+
+- Build with "mvn package -DskipTests" on the operating system and Java
+  architecture where Mailster will run. Maven copies the matching SWT runtime
+  into target/swt; the launch script selects it for the installed Java
+  architecture. The platform-specific SWT runtime belongs in target/swt, not
+  in the shared lib directory.
+
+- Set JAVA_HOME to the Java installation to use, or make java available on
+  PATH. Mailster.bat launches on Windows; run "sh mailster.sh" on Linux and
+  macOS.
 
 - Some cryptographic restrictions which apply to your country may 
 prevent you to start Mailster. You can either download unrestricted
 policy files from sun website or change the config.properties to
 use a lower crypto strength (minimum required strength is 512). 
-
-- Correctly set the JAVA_HOME variable in the batch launch file (named
-Mailster.bat for Windows systems and Mailster.sh for Linux).
-
-- If you do get a 'No server JVM at ...' error at startup please install
-a full JDK or remove the -server command line option in the startup script.
 
 - If you get an OutOfMemory exception please change the value (256) in the 
 startup script with a value compatible with your available memory for the 

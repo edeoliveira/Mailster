@@ -1,4 +1,4 @@
-package test.junit;
+package junit;
 
 import java.security.SecureRandom;
 import java.security.Security;

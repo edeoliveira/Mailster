@@ -1,0 +1,14 @@
+# Normalize line endings in the repository.
+# Text files are stored in the index with LF; the working tree follows core.autocrlf.
+* text=auto
+
+# Binary files must never be touched by EOL conversion.
+*.jar    -text -diff
+*.class  -text
+*.gif    -text
+*.png    -text
+*.p12    -text
+*.crt    -text
+
+# Windows batch files need CRLF in the working tree.
+*.bat    text eol=crlf
