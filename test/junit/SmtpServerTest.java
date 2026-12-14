@@ -16,9 +16,7 @@
  */
 package junit;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.net.InetAddress;
+import custom.Client;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
@@ -34,9 +32,6 @@ import javax.mail.internet.MimeMessage;
 
 import junit.framework.TestCase;
 
-import org.columba.ristretto.message.Address;
-import org.columba.ristretto.smtp.SMTPException;
-import org.columba.ristretto.smtp.SMTPProtocol;
 import org.mailster.core.mail.SmtpMessage;
 import org.mailster.core.smtp.MailsterSMTPServer;
 import org.mailster.core.smtp.events.SMTPServerAdapter;
@@ -157,31 +152,34 @@ public class SmtpServerTest extends TestCase
     assertEquals("Wrong recipient", "receiver@there.com", email.getRecipients().get(0));    
   }
   
-  public void sendMessageWithRistretto(String from, String to, String subject, String body) 
-  		throws IOException, SMTPException
+  public void sendMessageWithRawClient(String from, String to, String subject, String body) throws Exception
   {
-      SMTPProtocol protocol = new SMTPProtocol("localhost", SMTP_PORT);
-      
-      // Open the port
-      protocol.openPort();
-      protocol.helo(InetAddress.getLocalHost());
-                  
-      // Setup from and to recipient
-      protocol.mail(new Address(from));
-      protocol.rcpt(new Address(to));
-      
-      // Create mail
+    Client client = new Client("localhost", SMTP_PORT);
+    try
+    {
+      client.expect("220");
+      client.send("EHLO localhost");
+      client.expect("250");
+      client.send("MAIL FROM:<" + from + ">");
+      client.expect("250");
+      client.send("RCPT TO:<" + to + ">");
+      client.expect("250");
+      client.send("DATA");
+      client.expect("354");
       StringBuilder sb = new StringBuilder();
       sb.append("Subject: ").append(subject).append("\r\n");
       sb.append("From: <").append(from).append(">\r\n");
       sb.append("To: <").append(to).append(">\r\n");
       sb.append("\r\n").append(body);
-      
-      // Finally send the data
-      protocol.data(new ByteArrayInputStream(sb.toString().getBytes()));
-      
-      // And close the session
-      protocol.quit();  
+      client.sendRaw(sb.toString() + "\r\n.\r\n");
+      client.expect("250");
+      client.send("QUIT");
+      client.expect("221");
+    }
+    finally
+    {
+      client.close();
+    }
   }
   
   public void testSendMessageWithCarriageReturn() throws InterruptedException 
@@ -189,7 +187,7 @@ public class SmtpServerTest extends TestCase
     String bodyWithCR = "\n\nKeep these pesky carriage returns\n\n";
     try 
     {
-    	sendMessageWithRistretto("sender@hereagain.com", 
+    	sendMessageWithRawClient("sender@hereagain.com", 
     			"receivingagain@there.com", 
     			"CRTest", bodyWithCR);
     }
@@ -211,7 +209,7 @@ public class SmtpServerTest extends TestCase
       String bodyWithCR = "\n\nKeep these pesky\ncarriage returns\n\n";
       try 
       {
-      		sendMessageWithRistretto("sender@hereagain.com", 
+      		sendMessageWithRawClient("sender@hereagain.com", 
     			"receivingagain@there.com", 
     			"CRTest", bodyWithCR);
       } 

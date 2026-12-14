@@ -27,7 +27,6 @@ import javax.security.sasl.SaslException;
 import junit.framework.TestCase;
 
 import org.bouncycastle.util.encoders.Base64;
-import org.columba.ristretto.pop3.POP3Protocol;
 import org.mailster.core.pop3.MailsterPop3Service;
 import org.mailster.core.pop3.commands.auth.AuthCramMD5Command;
 import org.mailster.core.pop3.commands.auth.AuthException;
@@ -185,28 +184,6 @@ public class Pop3DigestMD5Test extends TestCase
         sendNoop();
         sendCapa();        
         sendQuit();
-    }
-    
-    public void testDigestMD5AuthWithRistretto() throws Exception
-    {
-  	  POP3Protocol pop3 = new POP3Protocol("localhost");
-  	  pop3.openPort();
-  	  pop3.capa();
-  	  pop3.auth("DIGEST-MD5", "joe", PWD.toCharArray());
-  	  pop3.noop();
-  	  pop3.capa();
-  	  pop3.quit();
-    }
-
-    public void testCramMD5AuthWithRistretto() throws Exception
-    {
-  	  POP3Protocol pop3 = new POP3Protocol("localhost");
-  	  pop3.openPort();
-  	  pop3.capa();
-  	  pop3.auth("CRAM-MD5", "ted", PWD.toCharArray());
-  	  pop3.noop();
-  	  pop3.capa();
-  	  pop3.quit();
     }
     
     private void assertConnect() throws Exception 

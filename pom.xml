@@ -98,27 +98,6 @@
         </dependency>
 
         <dependency>
-            <groupId>org.columba</groupId>
-            <artifactId>ristretto-common</artifactId>
-            <version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/ristretto-1.0-common.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>org.columba</groupId>
-            <artifactId>ristretto-pop3</artifactId>
-            <version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/ristretto-1.0-pop3.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>org.columba</groupId>
-            <artifactId>ristretto-smtp</artifactId>
-            <version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/ristretto-1.0-smtp.jar</systemPath>
-        </dependency>
-        <dependency>
             <groupId>org.eclipse.platform</groupId>
             <artifactId>${swt.platform.artifact}</artifactId>
             <version>${swt.version}</version>
@@ -234,8 +213,6 @@
                                 <excludes>
                                     <!-- SWT carries platform native libraries; it stays a separate jar on the classpath -->
                                     <exclude>org.eclipse.platform:*</exclude>
-                                    <!-- Ristretto is only used by the tests -->
-                                    <exclude>org.columba:*</exclude>
                                 </excludes>
                             </artifactSet>
                         </configuration>

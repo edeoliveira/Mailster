@@ -51,6 +51,20 @@ public class Client
 	}
 
 	/**
+	 * Sends a message to the server WITHOUT appending a newline. Used for
+	 * raw SMTP DATA payloads that must be terminated by the caller.
+	 *
+	 * @throws Exception an exception if the method cannot send for any reason
+	 */
+	public void sendRaw(String msg) throws Exception
+	{
+		if (echo)
+			System.out.print(msg);
+		writer.print(msg);
+		writer.flush();
+	}
+
+	/**
 	 * Throws an exception if the response does not start with
 	 * the specified string.
 	 */
