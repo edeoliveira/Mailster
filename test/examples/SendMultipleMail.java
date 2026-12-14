@@ -2,9 +2,7 @@ package examples;
 
 import java.security.KeyStore;
 import java.security.PrivateKey;
-import java.security.cert.CertStore;
 import java.security.cert.Certificate;
-import java.security.cert.CollectionCertStoreParameters;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Date;
@@ -28,7 +26,14 @@ import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.smime.SMIMECapabilitiesAttribute;
 import org.bouncycastle.asn1.smime.SMIMECapability;
 import org.bouncycastle.asn1.smime.SMIMECapabilityVector;
+import org.bouncycastle.cert.jcajce.JcaCertStore;
+import org.bouncycastle.cms.DefaultSignedAttributeTableGenerator;
+import org.bouncycastle.cms.SignerInfoGenerator;
+import org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder;
 import org.bouncycastle.mail.smime.SMIMESignedGenerator;
+import org.bouncycastle.operator.ContentSigner;
+import org.bouncycastle.operator.bc.BcDigestCalculatorProvider;
+import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.mailster.core.crypto.MailsterKeyStoreFactory;
 import org.mailster.core.smtp.MailsterConstants;
 import org.mailster.util.DateUtilities;
@@ -134,9 +139,6 @@ public class SendMultipleMail
         for (int i = 0; i < chain.length; i++)
             certList.add(chain[i]);
 
-        CertStore certs = CertStore.getInstance("Collection",
-                new CollectionCertStoreParameters(certList), "BC");
-
         ASN1EncodableVector signedAttrs = new ASN1EncodableVector();
         SMIMECapabilityVector caps = new SMIMECapabilityVector();
 
@@ -149,12 +151,15 @@ public class SendMultipleMail
 
         SMIMESignedGenerator gen = new SMIMESignedGenerator();
 
-        gen.addSigner(privateKey, (X509Certificate) chain[0],
-                SMIMESignedGenerator.DIGEST_SHA1, 
-                new AttributeTable(signedAttrs), null);
+        ContentSigner contentSigner = new JcaContentSignerBuilder("SHA1withRSA")
+                .setProvider("BC").build(privateKey);
+        SignerInfoGenerator sigGen = new JcaSignerInfoGeneratorBuilder(new BcDigestCalculatorProvider())
+                .setSignedAttributeGenerator(new DefaultSignedAttributeTableGenerator(new AttributeTable(signedAttrs)))
+                .build(contentSigner, (X509Certificate) chain[0]);
+        gen.addSignerInfoGenerator(sigGen);
 
-        gen.addCertificatesAndCRLs(certs);
+        gen.addCertificates(new JcaCertStore(certList));
 
-        return gen.generate(mbp, "BC");
+        return gen.generate(mbp);
     }    
 }

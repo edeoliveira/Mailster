@@ -57,7 +57,7 @@ case "$(uname -s)" in
         ;;
 esac
 
-APP_JAR="$BASE_DIR/target/Mailster-1.0.0-beta.jar"
+APP_JAR="$BASE_DIR/target/Mailster.jar"
 if [ ! -f "$APP_JAR" ]; then
     echo "Mailster has not been built. Run Maven package with -DskipTests first." >&2
     exit 1
@@ -69,4 +69,4 @@ if [ ! -f "$SWT_JAR" ]; then
 fi
 
 JAVA_OPTIONS=${JAVA_OPTIONS:--Xms256m -Xmx256m -da:ca.odell.glazedlists...}
-exec "$JAVA_EXE" $JAVA_OPTIONS -cp "$APP_JAR:$SWT_JAR:$BASE_DIR/lib/*" org.mailster.MailsterSWT
+exec "$JAVA_EXE" $JAVA_OPTIONS -cp "$APP_JAR:$SWT_JAR" org.mailster.MailsterSWT

@@ -5,6 +5,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.mina.core.buffer.IoBuffer;
 import org.apache.mina.core.filterchain.DefaultIoFilterChainBuilder;
@@ -61,7 +62,13 @@ public class MailsterPop3Service
      * This is the official POP3 port number.
      */
     public static final int POP3_PORT = 110;
-    
+
+    /** Maximum time to wait for the asynchronous MINA bind to complete. */
+    private static final long BIND_TIMEOUT_MS = 5000L;
+
+    /** Maximum time to wait for the worker executor to terminate. */
+    private static final long SHUTDOWN_TIMEOUT_MS = 5000L;
+
     private static final Logger LOG = 
     	LoggerFactory.getLogger(MailsterPop3Service.class);
     
@@ -100,7 +107,7 @@ public class MailsterPop3Service
                 		LineDelimiter.CRLF)));
 
 		executor = Executors.newCachedThreadPool(
-				ThreadFactoryUtilities.createFactory("POP3 Thread"));
+				ThreadFactoryUtilities.createFactory("POP3 Thread", true));
 		chain.addLast("threadPool", new ExecutorFilter(executor));
 		
         handler = new Pop3ProtocolHandler(userManager);
@@ -119,7 +126,36 @@ public class MailsterPop3Service
             iSocketAddr = new InetSocketAddress(InetAddress.getByName(host), port);
         
 		acceptor.setHandler(handler);
-        acceptor.bind(iSocketAddr);        
+        acceptor.bind(iSocketAddr);
+        waitForBind();
+    }
+
+    /**
+     * MINA's {@code bind()} is asynchronous: it returns before the server
+     * socket is actually accepting connections. Callers (typically a client
+     * connecting right after {@code startService()}) would otherwise race the
+     * bind and get a {@code ConnectException}. This polls until the acceptor
+     * is active, or fails fast with a clear {@link IOException} if the bind
+     * does not complete in time (e.g. port already in use).
+     */
+    private void waitForBind() throws IOException
+    {
+        long deadline = System.currentTimeMillis() + BIND_TIMEOUT_MS;
+        while (!acceptor.isActive())
+        {
+            if (System.currentTimeMillis() > deadline)
+                throw new IOException("POP3 service could not bind to "
+                        + iSocketAddr + " within " + BIND_TIMEOUT_MS + " ms");
+            try
+            {
+                Thread.sleep(10L);
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted while waiting for POP3 bind", e);
+            }
+        }
     }
     
     public String getOutputDirectory()
@@ -149,6 +185,11 @@ public class MailsterPop3Service
 		
 		try { 
 			executor.shutdown(); 
+			if (!executor.awaitTermination(SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+			{
+				executor.shutdownNow();
+				executor.awaitTermination(SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+			}
 		} catch (Exception e) { e.printStackTrace(); }
     }
 

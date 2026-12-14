@@ -7,6 +7,8 @@ import junit.EncryptedMailTest;
 import junit.HmacTest;
 import junit.Pop3DigestMD5Test;
 import junit.SmtpServerTest;
+import junit.CertificateUtilitiesTest;
+import junit.SmimeRoundTripTest;
 
 /**
  * ---<br>
@@ -46,6 +48,8 @@ public class AllTests
 		suite.addTestSuite(HmacTest.class);
 		suite.addTestSuite(Pop3DigestMD5Test.class);
 		suite.addTestSuite(EncryptedMailTest.class);
+		suite.addTestSuite(CertificateUtilitiesTest.class);
+		suite.addTestSuite(SmimeRoundTripTest.class);
 		return suite;
 	}
 

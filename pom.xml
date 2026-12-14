@@ -26,6 +26,12 @@
             <id>github</id>
             <url>https://maven.pkg.github.com/edeoliveira/MailsterSMTP</url>
         </repository>
+        <!-- Bundled Eclipse jars that are not published to any public repository.
+             They live in repo/ so the shade plugin can bundle them into the fat jar. -->
+        <repository>
+            <id>project-bundled</id>
+            <url>file://${project.basedir}/repo</url>
+        </repository>
     </repositories>
 
     <dependencies>
@@ -36,13 +42,18 @@
         </dependency>
         <dependency>
             <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk15</artifactId>
-            <version>1.43</version>
+            <artifactId>bcprov-jdk15on</artifactId>
+            <version>1.70</version>
         </dependency>
         <dependency>
             <groupId>org.bouncycastle</groupId>
-            <artifactId>bcmail-jdk15</artifactId>
-            <version>1.43</version>
+            <artifactId>bcmail-jdk15on</artifactId>
+            <version>1.70</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk15on</artifactId>
+            <version>1.70</version>
         </dependency>
         <dependency>
             <groupId>com.sun.mail</groupId>
@@ -58,8 +69,6 @@
             <groupId>net.java.dev.glazedlists</groupId>
             <artifactId>glazedlists_java15</artifactId>
             <version>1.8.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/glazedlists-1.8.0_java15.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.apache.mina</groupId>
@@ -113,7 +122,7 @@
             <groupId>org.eclipse.platform</groupId>
             <artifactId>${swt.platform.artifact}</artifactId>
             <version>${swt.version}</version>
-            <scope>provided</scope>
+            <scope>compile</scope>
             <exclusions>
                 <exclusion>
                     <groupId>org.eclipse.platform</groupId>
@@ -125,22 +134,16 @@
             <groupId>org.eclipse.jface</groupId>
             <artifactId>jface</artifactId>
             <version>3.6.2</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/org.eclipse.jface_3.6.2.M20110210-1200.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.eclipse</groupId>
             <artifactId>commands</artifactId>
             <version>3.6.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/org.eclipse.core.commands_3.6.0.I20100512-1500.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.eclipse</groupId>
             <artifactId>equinox-common</artifactId>
             <version>3.6.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/org.eclipse.equinox.common_3.6.0.v20100503.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>ch.qos.reload4j</groupId>
@@ -150,6 +153,7 @@
     </dependencies>
 
     <build>
+        <finalName>Mailster</finalName>
         <sourceDirectory>org</sourceDirectory>
         <testSourceDirectory>test</testSourceDirectory>
         <resources>
@@ -182,13 +186,58 @@
                         <id>copy-swt-runtime</id>
                         <phase>package</phase>
                         <goals>
-                            <goal>copy-dependencies</goal>
+                            <goal>copy</goal>
                         </goals>
                         <configuration>
-                            <includeArtifactIds>${swt.platform.artifact}</includeArtifactIds>
-                            <includeScope>provided</includeScope>
-                            <outputDirectory>${project.build.directory}/swt</outputDirectory>
-                            <outputFileNameMapping>${swt.runtime.filename}.jar</outputFileNameMapping>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.eclipse.platform</groupId>
+                                    <artifactId>${swt.platform.artifact}</artifactId>
+                                    <version>${swt.version}</version>
+                                    <outputDirectory>${project.build.directory}/swt</outputDirectory>
+                                    <destFileName>${swt.runtime.filename}.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>org.mailster.MailsterSWT</mainClass>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <artifactSet>
+                                <excludes>
+                                    <!-- SWT carries platform native libraries; it stays a separate jar on the classpath -->
+                                    <exclude>org.eclipse.platform:*</exclude>
+                                    <!-- Ristretto is only used by the tests -->
+                                    <exclude>org.columba:*</exclude>
+                                </excludes>
+                            </artifactSet>
                         </configuration>
                     </execution>
                 </executions>

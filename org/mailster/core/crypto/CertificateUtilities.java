@@ -34,7 +34,6 @@ import javax.security.auth.x500.X500PrivateCredential;
 
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1InputStream;
-import org.bouncycastle.asn1.DERObject;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
 import org.bouncycastle.asn1.misc.NetscapeCertType;
 import org.bouncycastle.asn1.x509.AuthorityKeyIdentifier;
@@ -45,9 +44,9 @@ import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.asn1.x509.X509CertificateStructure;
 import org.bouncycastle.asn1.x509.X509Extensions;
 import org.bouncycastle.asn1.x509.X509Name;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.x509.X509V3CertificateGenerator;
-import org.bouncycastle.x509.extension.SubjectKeyIdentifierStructure;
 import org.bouncycastle.x509.extension.X509ExtensionUtil;
 import org.mailster.util.StringUtilities;
 import org.slf4j.Logger;
@@ -194,7 +193,7 @@ public class CertificateUtilities
                         new GeneralNames(new GeneralName(new X509Name(true, X509Name.DefaultLookUp, DN))), 
                         BigInteger.ONE));
         certGen.addExtension(X509Extensions.SubjectKeyIdentifier, 
-                false, new SubjectKeyIdentifierStructure(pair.getPublic()));
+                false, new JcaX509ExtensionUtils().createSubjectKeyIdentifier(pair.getPublic()));
         
         certGen.addExtension(X509Extensions.BasicConstraints, 
                 true, new BasicConstraints(true));
@@ -231,7 +230,7 @@ public class CertificateUtilities
                         caCert.getSerialNumber()));
         
         certGen.addExtension(X509Extensions.SubjectKeyIdentifier, 
-                false, new SubjectKeyIdentifierStructure(entityKey));
+                false, new JcaX509ExtensionUtils().createSubjectKeyIdentifier(entityKey));
         
         if (isEndEntity)
         {
@@ -298,7 +297,7 @@ public class CertificateUtilities
     {
         ByteArrayInputStream bis = new ByteArrayInputStream(cert.getEncoded());
         ASN1InputStream ais = new ASN1InputStream(bis);
-        DERObject o = ais.readObject();
+        ASN1Encodable o = ais.readObject();
         X509CertificateStructure struct = X509CertificateStructure
                 .getInstance(o);
 
@@ -462,7 +461,7 @@ public class CertificateUtilities
 		    {
 		        ASN1Encodable extValue = X509ExtensionUtil
 		                .fromExtensionValue(ncBytes);
-		        return new TrustAnchor(cert, extValue.getDEREncoded());
+		        return new TrustAnchor(cert, extValue.toASN1Primitive().getEncoded());
 		    }
 		    
 		    return new TrustAnchor(cert, null);

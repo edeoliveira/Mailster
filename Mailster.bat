@@ -29,7 +29,7 @@ IF "!JAVA_BITS!"=="32" (
     EXIT /B 1
 )
 
-SET "APP_JAR=%BASE_DIR%target\Mailster-1.0.0-beta.jar"
+SET "APP_JAR=%BASE_DIR%target\Mailster.jar"
 IF NOT EXIST "!APP_JAR!" (
     ECHO Mailster has not been built. Run Maven package with -DskipTests first.
     EXIT /B 1
@@ -41,4 +41,4 @@ IF NOT EXIST "!SWT_JAR!" (
 )
 IF NOT DEFINED JAVA_OPTIONS SET "JAVA_OPTIONS=-Xms256m -Xmx256m -da:ca.odell.glazedlists..."
 
-START "" "!JAVA_GUI!" %JAVA_OPTIONS% -cp "!APP_JAR!;!SWT_JAR!;%BASE_DIR%lib\*" org.mailster.MailsterSWT
+START "" "!JAVA_GUI!" %JAVA_OPTIONS% -cp "!APP_JAR!;!SWT_JAR!" org.mailster.MailsterSWT

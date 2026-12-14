@@ -2,25 +2,36 @@ package org.mailster.core.crypto.smime;
 
 import java.security.Key;
 import java.security.KeyStore;
+import java.security.PrivateKey;
 import java.security.cert.CertPathBuilder;
 import java.security.cert.CertStore;
+import java.security.cert.CollectionCertStoreParameters;
 import java.security.cert.PKIXBuilderParameters;
 import java.security.cert.PKIXCertPathBuilderResult;
 import java.security.cert.TrustAnchor;
 import java.security.cert.X509CertSelector;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Iterator;
+import java.util.List;
 
 import javax.mail.internet.MimeBodyPart;
 
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.RecipientId;
 import org.bouncycastle.cms.RecipientInformation;
 import org.bouncycastle.cms.RecipientInformationStore;
+import org.bouncycastle.cms.SignerId;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.cms.SignerInformationStore;
+import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
+import org.bouncycastle.cms.jcajce.JceKeyTransEnvelopedRecipient;
+import org.bouncycastle.cms.jcajce.JceKeyTransRecipientId;
 import org.bouncycastle.mail.smime.SMIMEEnveloped;
 import org.bouncycastle.mail.smime.SMIMEUtil;
 import org.mailster.core.mail.SmtpMessage;
@@ -97,23 +108,54 @@ public class SmimeUtilities
                                   X509Certificate rootCert)
         throws Exception
     {
-        CertStore certsAndCRLs = signedData.getCertificatesAndCRLs("Collection", "BC");
+        CertStore certsAndCRLs = toCertStore(signedData);
         SignerInformationStore signers = signedData.getSignerInfos();
         Iterator<?> it = signers.getSigners().iterator();
 
         while (it.hasNext())
         {
             SignerInformation signer = (SignerInformation)it.next();
-            X509CertSelector signerConstraints = signer.getSID();
+            X509CertSelector signerConstraints = toCertSelector(signer.getSID());
             
             signerConstraints.setKeyUsage(getKeyUsageForSignature());            
-            PKIXCertPathBuilderResult result = buildPath(rootCert, signer.getSID(), certsAndCRLs);
+            PKIXCertPathBuilderResult result = buildPath(rootCert, signerConstraints, certsAndCRLs);
 
-            if (signer.verify(result.getPublicKey(), "BC"))
+            if (signer.verify(new JcaSimpleSignerInfoVerifierBuilder()
+                    .setProvider("BC").build(result.getPublicKey())))
             	return true;
         }
         
         return false;
+    }
+    
+    /**
+     * Build a JCA CertStore holding the certificates carried by the
+     * given CMS signed data.
+     */
+    private static CertStore toCertStore(CMSSignedData signedData)
+        throws Exception
+    {
+        Collection<X509CertificateHolder> holders = signedData.getCertificates().getMatches(null);
+        JcaX509CertificateConverter converter = new JcaX509CertificateConverter().setProvider("BC");
+        List<X509Certificate> certs = new ArrayList<X509Certificate>();
+        
+        for (X509CertificateHolder holder : holders)
+            certs.add(converter.getCertificate(holder));
+        
+        return CertStore.getInstance("Collection", new CollectionCertStoreParameters(certs), "BC");
+    }
+    
+    /**
+     * Build an X509CertSelector matching the certificate identified
+     * by the given CMS signer id.
+     */
+    private static X509CertSelector toCertSelector(SignerId sid)
+        throws Exception
+    {
+        X509CertSelector selector = new X509CertSelector();
+        selector.setIssuer(sid.getIssuer().getEncoded());
+        selector.setSerialNumber(sid.getSerialNumber());
+        return selector;
     }
     
     public static MimeBodyPart decryptMimeBodyPart(SmtpMessage msg, 
@@ -154,16 +196,15 @@ public class SmimeUtilities
     	throws Exception
     {
     	 // look for our recipient identifier
-        RecipientId recId = new RecipientId();
-        recId.setSerialNumber(cert.getSerialNumber());
-        recId.setIssuer(cert.getIssuerX500Principal().getEncoded());
+        RecipientId recId = new JceKeyTransRecipientId(cert);
 
         RecipientInformationStore recipients = enveloped.getRecipientInfos();
         RecipientInformation recipient = recipients.get(recId);
 
         // decryption step
     	if (recipient != null)
-    		return SMIMEUtil.toMimeBodyPart(recipient.getContent(key, "BC"));
+    		return SMIMEUtil.toMimeBodyPart(recipient.getContent(
+    				new JceKeyTransEnvelopedRecipient((PrivateKey) key)));
     	else
     		return null;
     }

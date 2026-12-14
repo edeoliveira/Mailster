@@ -6,8 +6,11 @@ without rewriting your application code.
 
 DEVELOPERS
 
-The Maven build downloads public dependencies and uses the bundled
-project-specific libraries in lib.
+The Maven build downloads public dependencies from Maven Central and GitHub
+Packages. The bundled Eclipse jars that are not published to any public
+repository live in repo/ (an in-project Maven repository) so they are bundled
+into the fat jar. The lib directory only holds the Ristretto jars used by the
+tests; it is not part of the runtime classpath.
 
 INSTALLATION NOTES for All platforms
 
@@ -17,10 +20,10 @@ INSTALLATION NOTES for All platforms
   macOS is supported with 64-bit Intel Java.
 
 - Build with "mvn package -DskipTests" on the operating system and Java
-  architecture where Mailster will run. Maven copies the matching SWT runtime
-  into target/swt; the launch script selects it for the installed Java
-  architecture. The platform-specific SWT runtime belongs in target/swt, not
-  in the shared lib directory.
+  architecture where Mailster will run. Maven produces a single fat jar at
+  target/Mailster.jar that bundles all runtime dependencies. The platform-
+  specific SWT runtime is copied into target/swt and stays outside the fat
+  jar; the launch script selects it for the installed Java architecture.
 
 - Set JAVA_HOME to the Java installation to use, or make java available on
   PATH. Mailster.bat launches on Windows; run "sh mailster.sh" on Linux and

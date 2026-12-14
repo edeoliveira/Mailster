@@ -3,22 +3,23 @@ package org.mailster.gui.dialogs;
 import java.security.Security;
 import java.security.cert.CertStore;
 import java.security.cert.Certificate;
+import java.security.cert.CollectionCertStoreParameters;
+import java.security.cert.X509CertSelector;
 import java.security.cert.X509Certificate;
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.Iterator;
+import java.util.List;
 
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
 
 import org.bouncycastle.asn1.ASN1InputStream;
-import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DERBitString;
 import org.bouncycastle.asn1.DERIA5String;
-import org.bouncycastle.asn1.DERInteger;
-import org.bouncycastle.asn1.DERObjectIdentifier;
-import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
 import org.bouncycastle.asn1.misc.NetscapeCertType;
 import org.bouncycastle.asn1.misc.NetscapeRevocationURL;
@@ -32,6 +33,9 @@ import org.bouncycastle.asn1.x509.ReasonFlags;
 import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.asn1.x509.X509Extension;
 import org.bouncycastle.asn1.x509.X509Extensions;
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.cms.SignerId;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.mail.smime.SMIMESigned;
@@ -266,12 +270,12 @@ public class CertificateDialog extends Dialog
             {
                 SMIMESigned signed = new SMIMESigned((MimeMultipart)message.getContent());
                 Iterator<?> it = signed.getSignerInfos().getSigners().iterator();
-                CertStore certsAndCRLs = signed.getCertificatesAndCRLs("Collection", "BC");
+                CertStore certsAndCRLs = toCertStore(signed);
                 
                 while (it.hasNext()) 
                 {
                     SignerInformation signer = (SignerInformation) it.next();
-                    return (X509Certificate) certsAndCRLs.getCertificates(signer.getSID()).iterator().next();
+                    return (X509Certificate) certsAndCRLs.getCertificates(toCertSelector(signer.getSID())).iterator().next();
                 }
             }
             catch (Exception e)
@@ -311,12 +315,12 @@ public class CertificateDialog extends Dialog
             {
                 SMIMESigned signed = new SMIMESigned((MimeMultipart) message.getContent());
                 Iterator<?> it = signed.getSignerInfos().getSigners().iterator();
-                CertStore certsAndCRLs = signed.getCertificatesAndCRLs("Collection", "BC");
+                CertStore certsAndCRLs = toCertStore(signed);
                 
                 while (it.hasNext()) 
                 {
                     SignerInformation signer = (SignerInformation) it.next();
-                    Collection<? extends Certificate> l = certsAndCRLs.getCertificates(signer.getSID());
+                    Collection<? extends Certificate> l = certsAndCRLs.getCertificates(toCertSelector(signer.getSID()));
                     
                     generateCertificateChainTree(root, l.toArray(new X509Certificate[l.size()]));
                 }
@@ -551,7 +555,7 @@ public class CertificateDialog extends Dialog
     
     private void generateExtensionNode(TreeItem parent, X509Certificate cert, X509Extensions extensions, String oid)
     {
-        DERObjectIdentifier derOID = new DERObjectIdentifier(oid);        
+        ASN1ObjectIdentifier derOID = new ASN1ObjectIdentifier(oid);        
         X509Extension ext = extensions.getExtension(derOID);
         
         if (ext.getValue() == null)
@@ -570,7 +574,7 @@ public class CertificateDialog extends Dialog
             
             if (derOID.equals(X509Extensions.BasicConstraints))
             {
-                BasicConstraints bc = new BasicConstraints((ASN1Sequence)dIn.readObject());                
+                BasicConstraints bc = BasicConstraints.getInstance(dIn.readObject());                
                 if (bc.isCA())
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.BasicConstraints.isCA")); //$NON-NLS-1$
                 else
@@ -589,24 +593,24 @@ public class CertificateDialog extends Dialog
             else
             if (derOID.equals(X509Extensions.KeyUsage))
             {
-                KeyUsage us = new KeyUsage((DERBitString)dIn.readObject());
-                if ((us.intValue() & KeyUsage.digitalSignature) > 0)
+                KeyUsage us = KeyUsage.getInstance(dIn.readObject());
+                if (us.hasUsages(KeyUsage.digitalSignature))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.digitalSignature")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.nonRepudiation) > 0)
+                if (us.hasUsages(KeyUsage.nonRepudiation))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.nonRepudiation")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.keyEncipherment) > 0)
+                if (us.hasUsages(KeyUsage.keyEncipherment))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.keyEncipherment")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.dataEncipherment) > 0)
+                if (us.hasUsages(KeyUsage.dataEncipherment))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.dataEncipherment")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.keyAgreement) > 0)
+                if (us.hasUsages(KeyUsage.keyAgreement))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.keyAgreement")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.keyCertSign) > 0)
+                if (us.hasUsages(KeyUsage.keyCertSign))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.keyCertSign")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.cRLSign) > 0)
+                if (us.hasUsages(KeyUsage.cRLSign))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.cRLSign")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.encipherOnly) > 0)
+                if (us.hasUsages(KeyUsage.encipherOnly))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.encipherOnly")); //$NON-NLS-1$
-                if ((us.intValue() & KeyUsage.decipherOnly) > 0)
+                if (us.hasUsages(KeyUsage.decipherOnly))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.KeyUsage.decipherOnly")); //$NON-NLS-1$
                     
                 generateNode(parent, Messages.getString(oid), buf);
@@ -614,14 +618,14 @@ public class CertificateDialog extends Dialog
             else
             if (derOID.equals(X509Extensions.SubjectKeyIdentifier))
             {                        
-                SubjectKeyIdentifier id = new SubjectKeyIdentifier((DEROctetString)dIn.readObject());
+                SubjectKeyIdentifier id = SubjectKeyIdentifier.getInstance(dIn.readObject());
                 generateNode(parent, Messages.getString(oid), 
                         buf.toString()+CertificateUtilities.byteArrayToString(id.getKeyIdentifier()));
             }
             else
             if (derOID.equals(X509Extensions.AuthorityKeyIdentifier))
             {                        
-                AuthorityKeyIdentifier id = new AuthorityKeyIdentifier((ASN1Sequence)dIn.readObject());
+                AuthorityKeyIdentifier id = AuthorityKeyIdentifier.getInstance(dIn.readObject());
                 generateNode(parent, Messages.getString(oid), 
                         buf.toString()+id.getAuthorityCertSerialNumber());
             }
@@ -640,7 +644,7 @@ public class CertificateDialog extends Dialog
             else 
             if (derOID.equals(X509Extensions.CRLNumber))
             {
-                buf.append((DERInteger)dIn.readObject()).append("\n");
+                buf.append(dIn.readObject()).append("\n");
                 generateNode(parent, Messages.getString(oid), buf.toString());
             }
             else 
@@ -695,7 +699,7 @@ public class CertificateDialog extends Dialog
             else
             if (derOID.equals(X509Extensions.ExtendedKeyUsage))
             {
-                ExtendedKeyUsage eku = new ExtendedKeyUsage((ASN1Sequence)dIn.readObject());
+                ExtendedKeyUsage eku = ExtendedKeyUsage.getInstance(dIn.readObject());
                 if (eku.hasKeyPurposeId(KeyPurposeId.anyExtendedKeyUsage))
                     buf.append(Messages.getString("MailsterSWT.dialog.certificate.ExtendedKeyUsage.anyExtendedKeyUsage")); //$NON-NLS-1$
                 if (eku.hasKeyPurposeId(KeyPurposeId.id_kp_clientAuth))
@@ -829,4 +833,23 @@ public class CertificateDialog extends Dialog
 			}
 		});
     }    
+    
+    private static CertStore toCertStore(SMIMESigned signedData) throws Exception
+    {
+        Collection<X509CertificateHolder> holders = signedData.getCertificates().getMatches(null);
+        JcaX509CertificateConverter converter = new JcaX509CertificateConverter().setProvider("BC");
+        List<X509Certificate> certs = new ArrayList<X509Certificate>();
+        for (X509CertificateHolder holder : holders)
+            certs.add(converter.getCertificate(holder));
+        return CertStore.getInstance("Collection", new CollectionCertStoreParameters(certs), "BC");
+    }
+    
+    private static X509CertSelector toCertSelector(SignerId sid)
+        throws Exception
+    {
+        X509CertSelector selector = new X509CertSelector();
+        selector.setIssuer(sid.getIssuer().getEncoded());
+        selector.setSerialNumber(sid.getSerialNumber());
+        return selector;
+    }
 }

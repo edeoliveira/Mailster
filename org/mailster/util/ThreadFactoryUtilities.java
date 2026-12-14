@@ -33,6 +33,12 @@ public class ThreadFactoryUtilities
 {
 	public static ThreadFactory createFactory(final String threadName)
 	{
+		return createFactory(threadName, false);
+	}
+
+	public static ThreadFactory createFactory(final String threadName,
+			final boolean daemon)
+	{
 		return
 			new ThreadFactory() 
 			{
@@ -44,7 +50,9 @@ public class ThreadFactoryUtilities
 					StringBuilder sb = new StringBuilder();
 					sb.append('[').append(Thread.currentThread().getThreadGroup().getName()).append("] ");
 					sb.append(threadName).append(" - ").append(sequence);
-					return new Thread(r, sb.toString());
+					Thread thread = new Thread(r, sb.toString());
+					thread.setDaemon(daemon);
+					return thread;
 				}			
 			};
 	}
