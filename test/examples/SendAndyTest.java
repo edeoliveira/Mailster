@@ -1,10 +1,6 @@
 package examples;
 
-import java.io.ByteArrayInputStream;
-import java.net.Inet4Address;
-
-import org.columba.ristretto.message.Address;
-import org.columba.ristretto.smtp.SMTPProtocol;
+import custom.Client;
 
 public class SendAndyTest 
 {	
@@ -28,11 +24,16 @@ public class SendAndyTest
         baseMsg.saveChanges();
         Transport.send(baseMsg);*/
 
-		SMTPProtocol smtp = new SMTPProtocol("localhost");
-		smtp.openPort();
-		smtp.ehlo(Inet4Address.getLocalHost());
-		smtp.mail(Address.parse("andy@qwerty.pl>"));
-		smtp.rcpt(Address.parse("<andy@qwerty.pl>"));
+		Client client = new Client("localhost", 25);
+		client.expect("220");
+		client.send("EHLO localhost");
+		client.expect("250");
+		client.send("MAIL FROM:<andy@qwerty.pl>");
+		client.expect("250");
+		client.send("RCPT TO:<andy@qwerty.pl>");
+		client.expect("250");
+		client.send("DATA");
+		client.expect("354");
 		
 		String data = "From: andy@qwerty.pl>\r\n" +
 				"Content-Type: text/plain; charset=utf-8\r\n" +
@@ -40,7 +41,10 @@ public class SendAndyTest
 				"Content-Transfer-Encoding: 8bit\r\n" +
 				"X-Mailer: PHP/5.2.6\r\n\r\n";
 		
-		smtp.data(new ByteArrayInputStream(data.getBytes()));
-		smtp.quit();		
+		client.sendRaw(data + "\r\n.\r\n");
+		client.expect("250");
+		client.send("QUIT");
+		client.expect("221");
+		client.close();
 	}    
 }

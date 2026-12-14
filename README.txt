@@ -9,8 +9,7 @@ DEVELOPERS
 The Maven build downloads public dependencies from Maven Central and GitHub
 Packages. The bundled Eclipse jars that are not published to any public
 repository live in repo/ (an in-project Maven repository) so they are bundled
-into the fat jar. The lib directory only holds the Ristretto jars used by the
-tests; it is not part of the runtime classpath.
+into the fat jar.
 
 INSTALLATION NOTES for All platforms
 
