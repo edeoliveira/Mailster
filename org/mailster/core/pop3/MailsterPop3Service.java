@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.mina.core.buffer.IoBuffer;
@@ -13,6 +12,7 @@ import org.apache.mina.filter.codec.ProtocolCodecFilter;
 import org.apache.mina.filter.codec.textline.LineDelimiter;
 import org.apache.mina.filter.codec.textline.TextLineCodecFactory;
 import org.apache.mina.filter.executor.ExecutorFilter;
+import org.apache.mina.filter.executor.OrderedThreadPoolExecutor;
 import org.apache.mina.filter.logging.LoggingFilter;
 import org.apache.mina.transport.socket.SocketAcceptor;
 import org.apache.mina.transport.socket.SocketSessionConfig;
@@ -106,7 +106,14 @@ public class MailsterPop3Service
                 		LineDelimiter.CRLF, 
                 		LineDelimiter.CRLF)));
 
-		executor = Executors.newCachedThreadPool(
+		// MINA's ExecutorFilter does NOT preserve per-session event order when
+		// given a plain Executor: events for the same session can be dispatched
+		// to different threads and run out of order, which corrupts the POP3
+		// auth state machine (e.g. a DIGEST-MD5 rspauth read). OrderedThreadPoolExecutor
+		// serializes events per session, which is what MINA's own convenience
+		// constructors use internally.
+		executor = new OrderedThreadPoolExecutor(
+				0, 16, 30L, TimeUnit.SECONDS,
 				ThreadFactoryUtilities.createFactory("POP3 Thread", true));
 		chain.addLast("threadPool", new ExecutorFilter(executor));
 		
