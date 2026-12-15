@@ -1,13 +1,5 @@
 package org.mailster.core.smtp;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-
 import org.mailster.core.crypto.SSLFilterFactory;
 import org.mailster.core.crypto.X509SecureSocketFactory.SSLProtocol;
 import org.mailster.core.mail.SmtpMessage;
@@ -15,11 +7,18 @@ import org.mailster.core.mail.SmtpMessageFactory;
 import org.mailster.core.smtp.events.SMTPServerEvent;
 import org.mailster.core.smtp.events.SMTPServerListener;
 import org.mailster.smtp.SMTPServer;
-import org.mailster.smtp.core.TooMuchDataException;
 import org.mailster.smtp.api.MessageListener;
 import org.mailster.smtp.api.MessageListenerAdapter;
 import org.mailster.smtp.core.commands.impl.StartTLSCommand;
 import org.mailster.util.StringUtilities;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * ---<br>
@@ -70,8 +69,6 @@ public class MailsterSMTPServer extends MessageListenerAdapter
      */
     public static final int DEFAULT_SMTP_PORT = 25;
     
-    /*** Vars ***/
-	
 	/**
 	 * The timeout before closing connection. Set to 5 minutes.
 	 */
@@ -101,8 +98,13 @@ public class MailsterSMTPServer extends MessageListenerAdapter
      * Task event dispatched when an email has been received.
      */    
     class EmailReceivedTask implements Runnable {
-    	private SmtpMessage msg;
-    	
+    	private final SmtpMessage msg;
+
+        public EmailReceivedTask(SmtpMessage msg)
+        {
+            this.msg = msg;
+        }
+
         public void run()
         {
             SMTPServerEvent e = new SMTPServerEvent(this);
@@ -110,11 +112,6 @@ public class MailsterSMTPServer extends MessageListenerAdapter
             List<SMTPServerListener> list = copyListeners();
             for (SMTPServerListener l : list)
             	l.emailReceived(e);
-        }
-        
-        public void setMessage(SmtpMessage msg)
-        {
-        	this.msg = msg;
         }
     }
 
@@ -140,18 +137,13 @@ public class MailsterSMTPServer extends MessageListenerAdapter
      * The list of smtp server events listeners.
      */
     private Collection<SMTPServerListener> externalListeners = 
-    	new ArrayList<SMTPServerListener>();
+    	new ArrayList<>();
     
     /**
      * The event dispatcher executor.
      */
     private Executor eventDispatcher = Executors.newFixedThreadPool(4);
     
-    /**
-     * The email received event task.
-     */
-    private EmailReceivedTask emailTask = new EmailReceivedTask();
-
     /**
      * The server state updated event task.
      */    
@@ -213,14 +205,14 @@ public class MailsterSMTPServer extends MessageListenerAdapter
         this.port = port;
         this.debug = debug;
         
-        ArrayList<MessageListener> l = new ArrayList<MessageListener>(1);
+        ArrayList<MessageListener> l = new ArrayList<>(1);
         l.add(this);
    		server = new SMTPServer(l);
    		server.getDeliveryHandlerFactory()
    			.setDeliveryHandlerImplClass(MailsterDeliveryHandler.class);
    		server.getConfig().setHostName(hostName);
    		server.setPort(port);
-   		server.getConfig().setConnectionTimeout((int) connectionTimeout);   		
+   		server.getConfig().setConnectionTimeout(connectionTimeout);
    		
    		server.getConfig().setMaxConnections(-1);
    		server.getConfig().setMaxRecipients(-1);
@@ -271,7 +263,7 @@ public class MailsterSMTPServer extends MessageListenerAdapter
     }
 	
 	public void deliver(String from, List<String> recipients, InputStream data)
-			throws TooMuchDataException, IOException 
+			throws IOException
 	{		
 		SmtpMessageFactory factory = 
 			new SmtpMessageFactory(MailsterConstants.DEFAULT_CHARSET);
@@ -289,13 +281,12 @@ public class MailsterSMTPServer extends MessageListenerAdapter
     
 	private synchronized ArrayList<SMTPServerListener> copyListeners() 
 	{
-	    return new ArrayList<SMTPServerListener>(externalListeners);
+	    return new ArrayList<>(externalListeners);
 	}
 	
     private void fireMessageReceived(final SmtpMessage msg)
     {
-    	emailTask.setMessage(msg);
-    	eventDispatcher.execute(emailTask);
+    	eventDispatcher.execute(new EmailReceivedTask(msg));
     }
 
     private void fireServerStateUpdated()
