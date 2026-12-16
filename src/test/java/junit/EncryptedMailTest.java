@@ -5,6 +5,7 @@ import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.GregorianCalendar;
@@ -55,7 +56,7 @@ public class EncryptedMailTest extends TestCase
 	  private static final int SMTP_PORT = 1082;
 	  
 	  private MailsterSMTPServer server;
-	  private List<SmtpMessage> messages = new ArrayList<SmtpMessage>();
+	  private List<SmtpMessage> messages = Collections.synchronizedList(new ArrayList<SmtpMessage>());
 
 	  public EncryptedMailTest(String s) 
 	  {
@@ -88,7 +89,14 @@ public class EncryptedMailTest extends TestCase
 		try 
 		{
 			sendMail(SMTP_PORT);
-			assertEquals(2, messages.size());
+			// The emailReceived event is dispatched asynchronously by the server,
+			// so wait for both messages to arrive instead of asserting immediately.
+			long deadline = System.currentTimeMillis() + 10000;
+			while (messages.size() < 2 && System.currentTimeMillis() < deadline) 
+			{
+				Thread.sleep(50);
+			}
+			assertEquals("# messages received", 2, messages.size());
 		} 
 		catch (Exception e) 
 		{
