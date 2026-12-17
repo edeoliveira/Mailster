@@ -20,12 +20,12 @@ INSTALLATION NOTES for All platforms
 
 - Build with "mvn package -DskipTests" on the operating system and Java
   architecture where Mailster will run. Maven produces a single fat jar at
-  target/Mailster.jar that bundles all runtime dependencies. The platform-
+  target/mailster.jar that bundles all runtime dependencies. The platform-
   specific SWT runtime is copied into target/swt and stays outside the fat
   jar; the launch script selects it for the installed Java architecture.
 
 - Set JAVA_HOME to the Java installation to use, or make java available on
-  PATH. Mailster.bat launches on Windows; run "sh mailster.sh" on Linux and
+  PATH. mailster.bat launches on Windows; run "sh mailster.sh" on Linux and
   macOS.
 
 - Some cryptographic restrictions which apply to your country may 

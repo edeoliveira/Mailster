@@ -29,7 +29,7 @@ IF "!JAVA_BITS!"=="32" (
     EXIT /B 1
 )
 
-SET "APP_JAR=%BASE_DIR%target\Mailster.jar"
+SET "APP_JAR=%BASE_DIR%target\mailster.jar"
 IF NOT EXIST "!APP_JAR!" (
     ECHO Mailster has not been built. Run Maven package with -DskipTests first.
     EXIT /B 1
