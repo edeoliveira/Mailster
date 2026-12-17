@@ -1,6 +1,6 @@
 package org.mailster.gui.dialogs;
 
-import static org.apache.commons.lang.exception.ExceptionUtils.getFullStackTrace;
+import static org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -539,7 +539,7 @@ public class ErrorDialog
 		buffer.append("\n"); //$NON-NLS-1$
 		if (buildingStatus.getException() != null)
 		{
-			buffer.append(getFullStackTrace(buildingStatus.getException()));
+			buffer.append(getStackTrace(buildingStatus.getException()));
 			buffer.append("\n"); //$NON-NLS-1$
 		}
 		// Look for a nested core exception

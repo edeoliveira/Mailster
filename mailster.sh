@@ -57,7 +57,7 @@ case "$(uname -s)" in
         ;;
 esac
 
-APP_JAR="$BASE_DIR/target/Mailster.jar"
+APP_JAR="$BASE_DIR/target/mailster.jar"
 if [ ! -f "$APP_JAR" ]; then
     echo "Mailster has not been built. Run Maven package with -DskipTests first." >&2
     exit 1
