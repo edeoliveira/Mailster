@@ -24,7 +24,11 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import javax.security.sasl.SaslException;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.bouncycastle.util.encoders.Base64;
 import org.mailster.core.pop3.MailsterPop3Service;
@@ -65,7 +69,7 @@ import org.mailster.util.md5.MD5;
  * @author <a href="mailto:doe_wanted@yahoo.fr">Edouard De Oliveira</a>
  * @version $Revision: 1.5 $, $Date: 2009/02/05 00:26:17 $
  */
-public class Pop3DigestMD5Test extends TestCase 
+public class Pop3DigestMD5Test 
 {
     private static final String HOST_NAME = "localhost";
     private static final String USER = "ted";
@@ -100,15 +104,10 @@ public class Pop3DigestMD5Test extends TestCase
 	private Cipher decCipher;
     private int seqNum;
     private int peerSeqNum;
-    
-    public Pop3DigestMD5Test(String name) 
-    {
-        super(name);
-    }
 
+    @BeforeEach
     protected void setUp() throws Exception 
     {
-        super.setUp();
         service = new MailsterPop3Service();
         service.startService(false);
         socket = new Socket(HOST_NAME, POP3_PORT);
@@ -116,13 +115,14 @@ public class Pop3DigestMD5Test extends TestCase
         output = new PrintWriter(socket.getOutputStream(), false);
     }
 
+    @AfterEach
     protected void tearDown() throws Exception 
     {
-        super.tearDown();
         socket.close();
         service.stopService();
     }
 
+    @Test
     public void testPrivacyWith3Des() throws Exception 
     {
         assertConnect();
@@ -132,6 +132,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
 
+    @Test
     public void testPrivacyWithDes() throws Exception 
     {
         assertConnect();
@@ -141,6 +142,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
 
+    @Test
     public void testPrivacyWithRC4() throws Exception 
     {
         assertConnect();
@@ -150,6 +152,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
 
+    @Test
     public void testPrivacyWithRC4_40() throws Exception 
     {
         assertConnect();
@@ -159,6 +162,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
 
+    @Test
     public void testPrivacyWithRC4_56() throws Exception 
     {
         assertConnect();
@@ -168,6 +172,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
 
+    @Test
     public void testIntegrity() throws Exception 
     {
         assertConnect();
@@ -177,6 +182,7 @@ public class Pop3DigestMD5Test extends TestCase
         sendQuit();
     }
     
+    @Test
     public void testAuth() throws Exception 
     {
         assertConnect();
@@ -189,7 +195,7 @@ public class Pop3DigestMD5Test extends TestCase
     private void assertConnect() throws Exception 
     {
         String response = readLine();
-        assertTrue(response, response.startsWith("+OK "));
+        assertTrue(response.startsWith("+OK "), response);
     }
 	
 	private String computeResponseValue(HashMap<String, String> map, String pwd, String encoding, boolean isResponseAuth) 
@@ -292,12 +298,12 @@ public class Pop3DigestMD5Test extends TestCase
     	println(new String(Base64.encode(sb.toString().getBytes(encoding)), encoding));
     	String response = new String(Base64.decode(readLine().substring(2).getBytes(encoding)), encoding);
     	
-    	assertTrue(response, response.startsWith("rspauth"));
+    	assertTrue(response.startsWith("rspauth"), response);
     	String computed = computeResponseValue(clientMap, PWD, encoding, true);
-    	assertTrue(computed, computed.equals(response.substring(8)));
+    	assertTrue(computed.equals(response.substring(8)), computed);
     	println("");
     	response = readLine();
-    	assertTrue(response, response.startsWith("+OK "));
+    	assertTrue(response.startsWith("+OK "), response);
     	integrityModeEnabled = selectedQop.equals("auth-int");
     	privacyModeEnabled = selectedQop.equals("auth-conf");
     	
@@ -309,7 +315,7 @@ public class Pop3DigestMD5Test extends TestCase
     {
         println("CAPA");
         String response = readLine();        
-        assertTrue(response, response.startsWith("+OK "));
+        assertTrue(response.startsWith("+OK "), response);
         
         do
         {
@@ -322,14 +328,14 @@ public class Pop3DigestMD5Test extends TestCase
     {
         println("NOOP");
         String response = readLine();        
-        assertTrue(response, response.startsWith("+OK "));
+        assertTrue(response.startsWith("+OK "), response);
     }
     
     private void sendQuit() throws Exception 
     {
         println("QUIT");
         String response = readLine();
-        assertTrue(response, response.startsWith("+OK "));
+        assertTrue(response.startsWith("+OK "), response);
         integrityModeEnabled = false;
         privacyModeEnabled = false;
     }

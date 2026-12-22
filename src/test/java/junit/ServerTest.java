@@ -1,27 +1,27 @@
 package junit;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Properties;
+import org.junit.jupiter.api.Test;
+import org.mailster.core.mail.SmtpMessage;
+import org.mailster.core.smtp.MailsterSMTPServer;
+import org.mailster.core.smtp.events.SMTPServerAdapter;
+import org.mailster.core.smtp.events.SMTPServerEvent;
 
 import javax.mail.Message;
 import javax.mail.Session;
 import javax.mail.Transport;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
 
-import junit.framework.TestCase;
-
-import org.mailster.core.mail.SmtpMessage;
-import org.mailster.core.smtp.MailsterSMTPServer;
-import org.mailster.core.smtp.events.SMTPServerAdapter;
-import org.mailster.core.smtp.events.SMTPServerEvent;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Check a possible bug in Dumbster SMTP server 
  * when Transport.isConnected() is called.
  */
-public class ServerTest extends TestCase
+public class ServerTest
 {
     private static final String HOST = "localhost";
     private static final int PORT = 2000;
@@ -29,6 +29,7 @@ public class ServerTest extends TestCase
     /**
      * Succeeds: one email recorded.
      */
+    @Test
     public void testSendWithoutConnectedCheck() throws Exception
     {
         MailsterSMTPServer server = new MailsterSMTPServer(PORT);
@@ -42,15 +43,16 @@ public class ServerTest extends TestCase
         server.start();
         sendEmail(false);
         Thread.sleep(500);
-        assertEquals("# emails received", 1, messages.size());
+        assertEquals(1, messages.size(), "# emails received");
         server.stop();
     }
 
     /**
      * Fails: two emails recorded. The second is completely blank. The javadocs
      * for Transport.isConnected() say it actually pings the server: 
-     * @link http://java.sun.com/products/javamail/javadocs/com/sun/mail/smtp/SMTPTransport.html#isConnected()
+     * @link <a href="http://java.sun.com/products/javamail/javadocs/com/sun/mail/smtp/SMTPTransport.html#isConnected()">...</a>
      */
+    @Test
     public void testSendWithConnectedCheck() throws Exception
     {
         MailsterSMTPServer server = new MailsterSMTPServer(PORT);
@@ -64,7 +66,7 @@ public class ServerTest extends TestCase
         server.start();
         sendEmail(true);
         server.stop();
-        assertEquals("# emails received", 1, messages.size());
+        assertEquals(1, messages.size(), "# emails received");
     }
 
     private void sendEmail(boolean checkState) throws Exception

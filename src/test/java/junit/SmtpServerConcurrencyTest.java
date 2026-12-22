@@ -14,7 +14,11 @@ import javax.mail.Transport;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.mailster.core.mail.SmtpMessage;
 import org.mailster.core.smtp.MailsterSMTPServer;
@@ -26,7 +30,7 @@ import org.mailster.core.smtp.events.SMTPServerEvent;
  * lost nor duplicated: every message must arrive exactly once, with its own
  * content. Guards against shared mutable state in the event dispatch path.
  */
-public class SmtpServerConcurrencyTest extends TestCase
+public class SmtpServerConcurrencyTest
 {
     private static final int SMTP_PORT = 1003;
     private static final int MESSAGE_COUNT = 10;
@@ -35,9 +39,8 @@ public class SmtpServerConcurrencyTest extends TestCase
     private final ConcurrentLinkedQueue<SmtpMessage> messages =
         new ConcurrentLinkedQueue<SmtpMessage>();
 
-    protected void setUp() throws Exception
-    {
-        super.setUp();
+    @BeforeEach
+    protected void setUp() {
         server = new MailsterSMTPServer(SMTP_PORT);
         server.addSMTPServerListener(new SMTPServerAdapter() {
             public void emailReceived(SMTPServerEvent event) {
@@ -47,12 +50,12 @@ public class SmtpServerConcurrencyTest extends TestCase
         server.start();
     }
 
-    protected void tearDown() throws Exception
-    {
-        super.tearDown();
+    @AfterEach
+    protected void tearDown() {
         server.stop();
     }
 
+    @Test
     public void testConcurrentMessagesAllArrive() throws Exception
     {
         final List<Exception> sendErrors =
@@ -83,7 +86,7 @@ public class SmtpServerConcurrencyTest extends TestCase
         for (Thread t : senders)
             t.join(30000);
 
-        assertTrue("send errors: " + sendErrors, sendErrors.isEmpty());
+        assertTrue(sendErrors.isEmpty(), "send errors: " + sendErrors);
 
         // Wait until all messages have been dispatched (or time out).
         long deadline = System.currentTimeMillis() + 10000;
@@ -92,7 +95,7 @@ public class SmtpServerConcurrencyTest extends TestCase
             Thread.sleep(50);
         }
 
-        assertEquals("# messages received", MESSAGE_COUNT, messages.size());
+        assertEquals(MESSAGE_COUNT, messages.size(), "# messages received");
 
         Set<String> subjects = new HashSet<>();
         for (SmtpMessage m : messages)
@@ -104,7 +107,7 @@ public class SmtpServerConcurrencyTest extends TestCase
         {
             expected.add("Concurrent-" + i);
         }
-        assertEquals("message subjects", expected, subjects);
+        assertEquals(expected, subjects, "message subjects");
     }
 
     private void sendMessage(String subject) throws Exception

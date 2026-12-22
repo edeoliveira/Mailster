@@ -1,27 +1,25 @@
 package junit;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mailster.gui.Messages;
+import org.mailster.gui.views.mailbox.MailBoxItemCategories;
+import org.mailster.util.StringUtilities;
+
 import java.text.DateFormatSymbols;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Locale;
 
-import junit.framework.TestCase;
-
-import org.mailster.gui.Messages;
-import org.mailster.gui.views.mailbox.MailBoxItemCategories;
-import org.mailster.util.StringUtilities;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class MailBoxItemTest
-	extends TestCase
 {
 	private final GregorianCalendar gc = (GregorianCalendar) GregorianCalendar.getInstance();
 
-	@Override
-	protected void setUp()
-		throws Exception
-	{
-		super.setUp();
+	@BeforeEach
+	protected void setUp() {
 		synchronized(gc)
 		{
 			gc.set(Calendar.HOUR, 0);
@@ -44,6 +42,7 @@ public class MailBoxItemTest
 		}
 	}
 	
+	@Test
 	public final void testComputeCategories()
 	{
 		long today = getTime(28, 8, 2013);

@@ -1,28 +1,30 @@
 package junit;
 
-import java.security.SecureRandom;
-import java.security.Security;
-import java.util.Arrays;
-
-import junit.framework.TestCase;
-
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.util.encoders.Base64;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mailster.core.pop3.commands.auth.AuthCramMD5Command;
 import org.mailster.core.pop3.commands.auth.AuthCramSHA1Command;
 import org.mailster.util.ByteUtilities;
 
-public class HmacTest extends TestCase 
+import java.security.SecureRandom;
+import java.security.Security;
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class HmacTest 
 {
-	protected void setUp() throws Exception 
+	@BeforeEach
+	protected void setUp()
 	{
-		super.setUp();
 		Security.addProvider(new BouncyCastleProvider());
 	}
 	
-	public void testHmacMD5() 
-		throws Exception 
-	{
+	@Test
+	public void testHmacMD5() {
 		byte[] key = new byte[16];
 		Arrays.fill(key, (byte) 0x0b);
 		String hmac = AuthCramMD5Command.hmacMD5("Hi There".getBytes(), key);		
@@ -38,9 +40,8 @@ public class HmacTest extends TestCase
 		assertEquals("56be34521d144c88dbb8c733f0e8b3f6", hmac);
 	}
 	
-	public void testCramMD5PerRFC2195() 
-		throws Exception 
-	{
+	@Test
+	public void testCramMD5PerRFC2195() {
 		String key = "tanstaaftanstaaf";
 		String banner = "PDE4OTYuNjk3MTcwOTUyQHBvc3RvZmZpY2UucmVzdG9uLm1jaS5uZXQ+";
 		
@@ -50,6 +51,7 @@ public class HmacTest extends TestCase
 		assertEquals("dGltIGI5MTNhNjAyYzdlZGE3YTQ5NWI0ZTZlNzMzNGQzODkw", result);
 	}
 	
+	@Test
 	public void testHmacSHA1() 
 		throws Exception 
 	{
@@ -61,6 +63,7 @@ public class HmacTest extends TestCase
 		assertEquals("effcdf6ae5eb2fa2d27416d5f184df9c259a7c79", hmac);								
 	}	
     
+    @Test
     public void testIntToByteConversions() 
         throws Exception 
     {

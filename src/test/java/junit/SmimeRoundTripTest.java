@@ -1,18 +1,5 @@
 package junit;
 
-import java.security.Security;
-import java.util.Arrays;
-import java.util.Properties;
-
-import javax.mail.Session;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
-
-import javax.security.auth.x500.X500PrivateCredential;
-
-import junit.framework.TestCase;
-
 import org.bouncycastle.cert.jcajce.JcaCertStore;
 import org.bouncycastle.cms.CMSAlgorithm;
 import org.bouncycastle.cms.SignerInfoGenerator;
@@ -28,8 +15,21 @@ import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.OutputEncryptor;
 import org.bouncycastle.operator.bc.BcDigestCalculatorProvider;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mailster.core.crypto.CertificateUtilities;
 import org.mailster.core.crypto.smime.SmimeUtilities;
+
+import javax.mail.Session;
+import javax.mail.internet.MimeBodyPart;
+import javax.mail.internet.MimeMessage;
+import javax.mail.internet.MimeMultipart;
+import javax.security.auth.x500.X500PrivateCredential;
+import java.security.Security;
+import java.util.Arrays;
+import java.util.Properties;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Round-trip tests for S/MIME signing and encryption after the
@@ -37,16 +37,16 @@ import org.mailster.core.crypto.smime.SmimeUtilities;
  * SmimeUtilities.isValid / decryptEnvelope code paths, which the existing
  * EncryptedMailTest never invokes at runtime.
  */
-public class SmimeRoundTripTest extends TestCase
+public class SmimeRoundTripTest
 {
 	private static final String CONTENT = "Hello S/MIME migration";
 
 	private X500PrivateCredential root;
 	private X500PrivateCredential entity;
 
+	@BeforeEach
 	protected void setUp() throws Exception
 	{
-		super.setUp();
 		if (Security.getProvider("BC") == null)
 			Security.addProvider(new BouncyCastleProvider());
 
@@ -66,6 +66,7 @@ public class SmimeRoundTripTest extends TestCase
 		return mbp;
 	}
 
+	@Test
 	public void testSignThenVerify() throws Exception
 	{
 		MimeBodyPart mbp = buildContent();
@@ -82,10 +83,11 @@ public class SmimeRoundTripTest extends TestCase
 		MimeMultipart signed = gen.generate(mbp);
 
 		SMIMESigned signedData = new SMIMESigned(signed);
-		assertTrue("signature should verify against the root certificate",
-				SmimeUtilities.isValid(signedData, root.getCertificate()));
+		assertTrue(SmimeUtilities.isValid(signedData, root.getCertificate()),
+				"signature should verify against the root certificate");
 	}
 
+	@Test
 	public void testEncryptThenDecrypt() throws Exception
 	{
 		MimeBodyPart mbp = buildContent();
@@ -101,7 +103,7 @@ public class SmimeRoundTripTest extends TestCase
 		MimeBodyPart decrypted = SmimeUtilities.decryptEnvelope(
 				enveloped, entity.getPrivateKey(), entity.getCertificate());
 
-		assertNotNull("decrypted body part should not be null", decrypted);
+		assertNotNull(decrypted, "decrypted body part should not be null");
 
 		Object content = decrypted.getContent();
 		String text;

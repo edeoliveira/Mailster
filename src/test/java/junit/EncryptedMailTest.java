@@ -23,7 +23,11 @@ import javax.mail.internet.MimeBodyPart;
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.cms.AttributeTable;
@@ -50,7 +54,7 @@ import org.mailster.core.smtp.MailsterSMTPServer;
 import org.mailster.core.smtp.events.SMTPServerAdapter;
 import org.mailster.core.smtp.events.SMTPServerEvent;
 
-public class EncryptedMailTest extends TestCase
+public class EncryptedMailTest
 {
 	  private static final GregorianCalendar GC = new GregorianCalendar();
 	  private static final int SMTP_PORT = 1082;
@@ -58,15 +62,8 @@ public class EncryptedMailTest extends TestCase
 	  private MailsterSMTPServer server;
 	  private List<SmtpMessage> messages = Collections.synchronizedList(new ArrayList<SmtpMessage>());
 
-	  public EncryptedMailTest(String s) 
-	  {
-		  super(s);
-	  }
-
-	  protected void setUp() 
-	  	throws Exception 
-	  {
-		  super.setUp();
+	  @BeforeEach
+	  protected void setUp() {
 		  server = new MailsterSMTPServer(SMTP_PORT);			
 		  server.addSMTPServerListener(new SMTPServerAdapter() {		
 			public void emailReceived(SMTPServerEvent event) {
@@ -77,13 +74,12 @@ public class EncryptedMailTest extends TestCase
 	      server.start();
 	  }
 
-	  protected void tearDown()
-	  	throws Exception 
-	  {
-	      super.tearDown();
+	  @AfterEach
+	  protected void tearDown() {
 	      server.stop();
 	  }
 
+	@Test
 	public void testSendEncodedMessage() 
 	{
 		try 
@@ -96,7 +92,7 @@ public class EncryptedMailTest extends TestCase
 			{
 				Thread.sleep(50);
 			}
-			assertEquals("# messages received", 2, messages.size());
+			assertEquals(2, messages.size(), "# messages received");
 		} 
 		catch (Exception e) 
 		{
@@ -117,7 +113,7 @@ public class EncryptedMailTest extends TestCase
 
 		Enumeration<String> e = ks.aliases();
 		String keyAlias = null;
-		String alias = null;
+		String alias;
 		while (e.hasMoreElements()) 
 		{
 			alias = (String) e.nextElement();
@@ -232,7 +228,7 @@ public class EncryptedMailTest extends TestCase
         Certificate[] chain = ks.getCertificateChain(alias);
         PrivateKey privateKey = (PrivateKey) ks.getKey(alias, pwd);
 
-        ArrayList<Certificate> certList = new ArrayList<Certificate>();
+        ArrayList<Certificate> certList = new ArrayList<>();
 
         for (int i = 0; i < chain.length; i++)
             certList.add(chain[i]);

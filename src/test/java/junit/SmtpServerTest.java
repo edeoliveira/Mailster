@@ -30,29 +30,28 @@ import javax.mail.Transport;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.mailster.core.mail.SmtpMessage;
 import org.mailster.core.smtp.MailsterSMTPServer;
 import org.mailster.core.smtp.events.SMTPServerAdapter;
 import org.mailster.core.smtp.events.SMTPServerEvent;
 
-public class SmtpServerTest extends TestCase 
+public class SmtpServerTest 
 {
   private static final int SMTP_PORT = 1002;
 
   private MailsterSMTPServer server;
   private List<SmtpMessage> messages = new ArrayList<SmtpMessage>();
 
-  public SmtpServerTest(String s) 
-  {
-    super(s);
-  }
+  
 
-  protected void setUp() 
-  	throws Exception 
-  {
-      super.setUp();
+  @BeforeEach
+  protected void setUp() {
       server = new MailsterSMTPServer(SMTP_PORT);
       server.addSMTPServerListener(new SMTPServerAdapter() {		
 			public void started(SMTPServerEvent event) {
@@ -65,13 +64,12 @@ public class SmtpServerTest extends TestCase
       server.start();
   }
 
-  protected void tearDown() 
-  	throws Exception 
-  {
-      super.tearDown();
+  @AfterEach
+  protected void tearDown() {
       server.stop();
   }
 
+  @Test
   public void testSendEncodedMessage() throws InterruptedException 
   {
       String body = "\u3042\u3044\u3046\u3048\u304a"; // some Japanese letters
@@ -129,6 +127,7 @@ public class SmtpServerTest extends TestCase
        return msg;
      }
   
+  @Test
   public void testSend() throws InterruptedException 
   {
     try 
@@ -148,8 +147,8 @@ public class SmtpServerTest extends TestCase
     SmtpMessage email = (SmtpMessage) emailIter.next();
     assertEquals("Test", email.getHeaderValue("Subject"));
     assertEquals("Test Body", email.getBody());
-    assertEquals("Wrong number of recipients", 1, email.getRecipients().size());
-    assertEquals("Wrong recipient", "receiver@there.com", email.getRecipients().get(0));    
+    assertEquals(1, email.getRecipients().size(), "Wrong number of recipients");
+    assertEquals("receiver@there.com", email.getRecipients().get(0), "Wrong recipient");    
   }
   
   public void sendMessageWithRawClient(String from, String to, String subject, String body) throws Exception
@@ -182,6 +181,7 @@ public class SmtpServerTest extends TestCase
     }
   }
   
+  @Test
   public void testSendMessageWithCarriageReturn() throws InterruptedException 
   {
     String bodyWithCR = "\n\nKeep these pesky carriage returns\n\n";
@@ -204,6 +204,7 @@ public class SmtpServerTest extends TestCase
     assertEquals(bodyWithCR, email.getBody());
   }
   
+  @Test
   public void testSendMessageWithCarriageReturnV2() throws InterruptedException 
   {
       String bodyWithCR = "\n\nKeep these pesky\ncarriage returns\n\n";
@@ -242,6 +243,7 @@ public class SmtpServerTest extends TestCase
       return sb.toString();
   }
   
+  @Test
   public void testContinuedHeadersArriveIntact() 
   	throws MessagingException, InterruptedException 
   {
@@ -265,6 +267,7 @@ public class SmtpServerTest extends TestCase
       assertEquals("baz\r\n   foo bar\r\n quux", headerLinesToString(recvd.getHeaderValues("X-LongerHeader")));
     }
   
+  @Test
   public void testSendTwoMessagesSameConnection() throws InterruptedException 
   {
     try 
@@ -298,6 +301,7 @@ public class SmtpServerTest extends TestCase
     assertTrue(messages.size() == 2);
   }
 
+  @Test
   public void testSendTwoMsgsWithLogin() throws InterruptedException 
   {
     try 

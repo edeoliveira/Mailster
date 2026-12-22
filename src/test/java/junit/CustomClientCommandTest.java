@@ -9,8 +9,12 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-import junit.framework.AssertionFailedError;
-import junit.framework.TestCase;
+import org.opentest4j.AssertionFailedError;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.mailster.core.mail.SmtpMessage;
 import org.mailster.core.smtp.MailsterSMTPServer;
@@ -44,7 +48,7 @@ import org.mailster.core.smtp.events.SMTPServerEvent;
  * @author <a href="mailto:doe_wanted@yahoo.fr">Edouard De Oliveira</a>
  * @version $Revision: 1.3 $, $Date: 2009/01/31 13:40:37 $
  */
-public class CustomClientCommandTest extends TestCase 
+public class CustomClientCommandTest 
 {
     private static final String FROM_ADDRESS = "from-addr@localhost";
     private static final String HOST_NAME = "localhost";
@@ -55,12 +59,12 @@ public class CustomClientCommandTest extends TestCase
     private PrintWriter output;
     private MailsterSMTPServer server;
     private Socket socket;
-    private List<SmtpMessage> messages = new ArrayList<SmtpMessage>();
+    private List<SmtpMessage> messages = new ArrayList<>();
 
+    @BeforeEach
     protected void setUp() 
     	throws Exception 
     {
-        super.setUp();
         server = new MailsterSMTPServer(SMTP_PORT);
         server.start();
         socket = new Socket(HOST_NAME, SMTP_PORT);
@@ -76,14 +80,15 @@ public class CustomClientCommandTest extends TestCase
 		});
     }
 
+    @AfterEach
     protected void tearDown() 
     	throws Exception 
     {
-        super.tearDown();
         socket.close();
         server.stop();
     }
 
+    @Test
     public void testBouncedMail() 
     	throws IOException, InterruptedException 
     {
@@ -104,6 +109,7 @@ public class CustomClientCommandTest extends TestCase
         assertEquals("Body", email.getBody());
     }
     
+    @Test
     public void testMailFromAfterReset() 
     	throws IOException, InterruptedException 
     {
@@ -127,6 +133,7 @@ public class CustomClientCommandTest extends TestCase
         assertEquals("Body", email.getBody());
     }
 
+    @Test
     public void testMailFromWithInitialResetAfterHello() 
     	throws IOException, InterruptedException 
     {
@@ -148,6 +155,7 @@ public class CustomClientCommandTest extends TestCase
         assertEquals("Body", email.getBody());
     }
     
+    @Test
     public void testMailFromWithInitialReset() 
     	throws IOException, InterruptedException 
     {
@@ -168,6 +176,7 @@ public class CustomClientCommandTest extends TestCase
         assertEquals("Body", email.getBody());
     }
 
+    @Test
     public void testMailFromWithNoHello() 
     	throws IOException 
     {
@@ -189,7 +198,7 @@ public class CustomClientCommandTest extends TestCase
     {
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("220 "));
+        assertTrue(response.startsWith("220 "), response);
     }
 
     private void sendDataEnd(PrintWriter output, BufferedReader input) 
@@ -198,7 +207,7 @@ public class CustomClientCommandTest extends TestCase
         output.println(".");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("250 "));
+        assertTrue(response.startsWith("250 "), response);
     }
 
     private void sendDataStart(PrintWriter output, BufferedReader input) 
@@ -207,7 +216,7 @@ public class CustomClientCommandTest extends TestCase
         output.println("DATA");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("354 "));
+        assertTrue(response.startsWith("354 "), response);
     }
 
     private void sendExtendedHello(String hostName, PrintWriter output, BufferedReader input) 
@@ -216,7 +225,7 @@ public class CustomClientCommandTest extends TestCase
         output.println("EHLO " + hostName);
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("250-"));
+        assertTrue(response.startsWith("250-"), response);
         do
         {
         	response = input.readLine();
@@ -230,7 +239,7 @@ public class CustomClientCommandTest extends TestCase
         output.println("MAIL FROM:<" + fromAddress  + ">");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("250 "));
+        assertTrue(response.startsWith("250 "), response);
     }
 
     private void sendQuit(PrintWriter output, BufferedReader input) 
@@ -239,7 +248,7 @@ public class CustomClientCommandTest extends TestCase
         output.println("QUIT");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("221 "));
+        assertTrue(response.startsWith("221 "), response);
     }
 
     private void sendReceiptTo(String toAddress, PrintWriter output, BufferedReader input) 
@@ -248,7 +257,7 @@ public class CustomClientCommandTest extends TestCase
         output.println("RCPT TO:<" + toAddress  + ">");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("250 "));
+        assertTrue(response.startsWith("250 "), response);
     }
 
     private void sendReset(PrintWriter output, BufferedReader input) 
@@ -257,6 +266,6 @@ public class CustomClientCommandTest extends TestCase
         output.println("RSET");
         String response = input.readLine();
         assertNotNull(response);
-        assertTrue(response, response.startsWith("250 "));
+        assertTrue(response.startsWith("250 "), response);
     }
 }

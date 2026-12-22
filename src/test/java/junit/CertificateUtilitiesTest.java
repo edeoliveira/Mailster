@@ -1,33 +1,34 @@
 package junit;
 
-import java.security.Security;
-import java.security.cert.X509Certificate;
-
-import javax.security.auth.x500.X500PrivateCredential;
-
-import junit.framework.TestCase;
-
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.asn1.x509.X509Extensions;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mailster.core.crypto.CertificateUtilities;
 import org.mailster.core.crypto.CertificateUtilities.DigestAlgorithm;
+
+import javax.security.auth.x500.X500PrivateCredential;
+import java.security.Security;
+import java.security.cert.X509Certificate;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests certificate generation and X.509 extension parsing after the
  * BouncyCastle 1.43 -> 1.70 migration. Exercises the migrated extension
  * factories (getInstance), KeyUsage.hasUsages and SubjectKeyIdentifier code.
  */
-public class CertificateUtilitiesTest extends TestCase
+public class CertificateUtilitiesTest
 {
-	protected void setUp() throws Exception
-	{
-		super.setUp();
+	@BeforeEach
+	protected void setUp() {
 		if (Security.getProvider("BC") == null)
 			Security.addProvider(new BouncyCastleProvider());
 	}
 
+	@Test
 	public void testGenerateAndParseCertificates() throws Exception
 	{
 		X500PrivateCredential root = CertificateUtilities.createRootCredential(
@@ -47,7 +48,7 @@ public class CertificateUtilitiesTest extends TestCase
 		String fp = CertificateUtilities.toFingerprint(rootCert, DigestAlgorithm.SHA1);
 		assertNotNull(fp);
 		assertTrue(fp.length() > 0);
-		assertTrue("fingerprint should be colon-separated hex", fp.indexOf(':') >= 0);
+		assertTrue(fp.indexOf(':') >= 0, "fingerprint should be colon-separated hex");
 
 		// Root certificate extensions
 		X509Extensions rootExt = CertificateUtilities.getExtensions(rootCert);
@@ -59,7 +60,7 @@ public class CertificateUtilitiesTest extends TestCase
 
 		BasicConstraints rootBC = BasicConstraints.getInstance(
 				rootExt.getExtension(X509Extensions.BasicConstraints).getParsedValue());
-		assertTrue("root certificate must be a CA", rootBC.isCA());
+		assertTrue(rootBC.isCA(), "root certificate must be a CA");
 
 		KeyUsage rootKU = KeyUsage.getInstance(
 				rootExt.getExtension(X509Extensions.KeyUsage).getParsedValue());
@@ -71,7 +72,7 @@ public class CertificateUtilitiesTest extends TestCase
 
 		BasicConstraints entityBC = BasicConstraints.getInstance(
 				entityExt.getExtension(X509Extensions.BasicConstraints).getParsedValue());
-		assertFalse("end entity certificate must not be a CA", entityBC.isCA());
+		assertFalse(entityBC.isCA(), "end entity certificate must not be a CA");
 
 		KeyUsage entityKU = KeyUsage.getInstance(
 				entityExt.getExtension(X509Extensions.KeyUsage).getParsedValue());
