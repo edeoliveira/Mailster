@@ -81,11 +81,6 @@ public class ProtocolsConfigurationPage
     private ComboViewer preferredSSLProtocolViewer;
 
     /**
-     * <code>ComboViewer</code> to select the protocols charset.
-     */
-    private ComboViewer preferredCharsetViewer;
-    
-    /**
      * <code>FieldEditor</code> to select the crypto strength of the automatically 
      * generated certificates.
      */
@@ -135,15 +130,6 @@ public class ProtocolsConfigurationPage
         		LayoutUtils.createGridData(GridData.BEGINNING, 
                 		GridData.CENTER, false, false, 2, 1));
 
-        preferredCharsetViewer = new ComboViewer(generalGroup, SWT.BORDER | SWT.READ_ONLY);
-        preferredCharsetViewer.setContentProvider(new ArrayContentProvider());
-        preferredCharsetViewer.setInput(
-                new String[] {
-                        SSLProtocol.SSL.toString(),
-                        SSLProtocol.TLS.toString(),
-                });
-        //preferredCharsetViewer.getCombo().setEnabled(strongCiphersAllowed);
-        
         // Separator
         new Label(content, SWT.NONE);
         boolean strongCiphersAllowed = !MailsterKeyStoreFactory.getInstance().isCryptoPermissionDenied();
